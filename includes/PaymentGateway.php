@@ -120,14 +120,14 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
 
                 if ($storePaymentMethods['code'] === 200) {
                     if($storePaymentMethods['result']['onchain'] && !$storePaymentMethods['result']['lightning']){
-                        $checkInvoice = $client->checkPaymentData(0,$currency,'bitcoin','calculation');
+                        $checkInvoice = $this->minimumAmount($client,$currency,'bitcoin');
                     }
                     elseif($storePaymentMethods['result']['lightning']){
-                        $checkInvoice = $client->checkPaymentData(0,$currency,'lightning','calculation');
+                        $checkInvoice = $this->minimumAmount($client,$currency,'lightning');
                     }
                 }
             }
-            catch (\Exception $e) {
+            catch (\Throwable $e) {
                 $response = [
                         'result' => false,
                         'message' => __('Ninja Forms: API connection is not established', 'coinsnap-for-ninja-forms')
@@ -136,11 +136,14 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             }
         }
         else {
-            $checkInvoice = $client->checkPaymentData(0,$currency,'coinsnap','calculation');
+            $checkInvoice = $this->minimumAmount($client,$currency,'coinsnap');
         }
         
         if(isset($checkInvoice) && $checkInvoice['result']){
             $connectionData = __('Min order amount is', 'coinsnap-for-ninja-forms') .' '. $checkInvoice['min_value'].' '.$currency;
+        }
+        elseif(isset($checkInvoice) && self::is_rates_error($checkInvoice['error'] ?? '')){
+            $connectionData = __('Exchange rates are not available right now', 'coinsnap-for-ninja-forms');
         }
         else {
             $connectionData = __('No payment method is configured', 'coinsnap-for-ninja-forms');
@@ -183,6 +186,21 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
         $this->sendJsonResponse($response);
     }
     
+    // The minimum amount for the status line. Rates that can't be loaded are reported there, never as a fatal error.
+    private function minimumAmount($client, $currency, string $provider): array {
+        try {
+            return $client->checkPaymentData(0,$currency,$provider,'calculation');
+        }
+        catch (\Throwable $e) {
+            return array('result' => false,'error' => 'ratesLoadingError','min_value' => '');
+        }
+    }
+
+    // Error codes of the exchange rates call (BTCPay only). They are internal and never shown to a visitor.
+    private static function is_rates_error($error): bool {
+        return in_array($error, array('ratesLoadingError','ratesListError','currenciesError'), true);
+    }
+
     private function sendJsonResponse(array $response): void {
         echo wp_json_encode($response);
         exit();
@@ -640,6 +658,9 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
                 $errorMessage = sprintf( 
                 /* translators: 1: Amount, 2: Currency */
                 __( 'Invoice amount cannot be less than %1$s %2$s', 'coinsnap-for-ninja-forms' ), $checkInvoice['min_value'], strtoupper( $currency ));
+            }
+            elseif(self::is_rates_error($checkInvoice['error'])){
+                $errorMessage = __( 'The payment could not be started right now. Please try again in a moment.', 'coinsnap-for-ninja-forms' );
             }
             else {
                 $errorMessage = $checkInvoice['error'];
