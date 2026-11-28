@@ -27,6 +27,7 @@ function add_query_arg($a, $u) { return $u; }
 function determine_locale() { return 'en_US'; }
 function wp_json_encode($v, $f = 0) { return json_encode($v, $f); }
 function is_wp_error($v) { return false; }
+function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
 class T_Headers { public function getAll() { return []; } }
 function wp_remote_retrieve_headers($r) { return new T_Headers(); }
 function wp_remote_request($url, $args) {

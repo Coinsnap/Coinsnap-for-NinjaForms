@@ -23,6 +23,7 @@ function get_option($k, $d = false) { return $GLOBALS['t_options'][$k] ?? $d; }
 function update_option($k, $v, $a = null) { $GLOBALS['t_options'][$k] = $v; return true; }
 function wp_json_encode($v, $f = 0) { return json_encode($v, $f); }
 function is_wp_error($v) { return false; }
+function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }
 class T_Headers { public function getAll() { return []; } }
 function wp_remote_retrieve_headers($r) { return new T_Headers(); }
 // The webhook calls as the real backend answers them; $GLOBALS['t_list'] overrides the answer to the list call.
