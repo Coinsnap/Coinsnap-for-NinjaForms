@@ -81,8 +81,15 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
         // Enqueue the CSS file
 	wp_enqueue_style( 'coinsnap-admin-styles' );
         
-        if('nf-settings' === filter_input(INPUT_GET,'page',FILTER_SANITIZE_FULL_SPECIAL_CHARS)){
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which scripts load
+        $page = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
+        if('nf-settings' === $page){
             wp_enqueue_script('coinsnapnf-admin-fields',CoinsnapNF::$url . 'assets/js/adminFields.js',[ 'jquery' ],COINSNAPNF_VERSION,true);
+        }
+        // The connection check calls the payment server: only on the Ninja Forms screens that show its result
+        // (settings, dashboard and form builder), not on every wp-admin page.
+        if(!in_array($page, ['nf-settings','ninja-forms'], true)){
+            return;
         }
         
         wp_enqueue_script('coinsnapnf-connection-check',CoinsnapNF::$url . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAPNF_VERSION,true);
@@ -167,7 +174,8 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             }
         }
         catch (\Throwable $e) {
-            $response = ['result' => false,'message' => __('Ninja Forms: API connection is not established', 'coinsnap-for-ninja-forms')];
+            CoinsnapNF_Security::log_api_error('store lookup', $e);
+            $response = ['result' => false,'message' => __('Ninja Forms: API connection is not established', 'coinsnap-for-ninja-forms').': '.self::connection_problem($e)];
             $this->sendJsonResponse($response);
         }
 
@@ -179,13 +187,42 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
                 $response['message'] .= ' '.__('Successfully registered webhook on Coinsnap Server', 'coinsnap-for-ninja-forms');
             }
             elseif ($webhookResult === 'error') {
-                $response = ['result' => false,'message' => $response['message'].' '.__('Unable to create webhook on Coinsnap Server', 'coinsnap-for-ninja-forms')];
+                $response = ['result' => false,'message' => $response['message'].' '.__('Unable to create webhook on Coinsnap Server', 'coinsnap-for-ninja-forms').($this->webhookError !== '' ? ': '.$this->webhookError : '')];
             }
         }
 
         $this->sendJsonResponse($response);
     }
     
+    /**
+     * Why the payment server could not be asked, for the admin's status line only (plain text; the page
+     * prints it as text). Visitors never get this.
+     */
+    private static function connection_problem(\Throwable $e): string {
+        $status = CoinsnapNF_Security::api_status($e);
+        $reason = CoinsnapNF_Security::api_reason($e);
+        if ($status === 401 || $status === 403) {
+            $problem = __('the API key or the Store ID was refused. Check both in the settings', 'coinsnap-for-ninja-forms');
+        }
+        elseif ($status === 400 || $status === 404) {
+            $problem = __('the store was not found. Check the Store ID', 'coinsnap-for-ninja-forms');
+        }
+        elseif ($status === 429) {
+            $problem = __('too many requests. Please try again in a minute', 'coinsnap-for-ninja-forms');
+        }
+        elseif ($e instanceof \Coinsnap\Exception\ConnectException) {
+            return __('the payment server could not be reached. Check the server URL and that this site can make outgoing HTTPS requests', 'coinsnap-for-ninja-forms');
+        }
+        elseif ($status === 0) {
+            // Neither an HTTP error nor a failed connection. The log names the error.
+            return __('an unexpected error occurred. See the PHP error log', 'coinsnap-for-ninja-forms');
+        }
+        else {
+            $problem = __('the payment server answered with an error', 'coinsnap-for-ninja-forms');
+        }
+        return $problem.' (HTTP '.$status.($reason !== '' ? ': '.$reason : '').')';
+    }
+
     // The minimum amount for the status line. Rates that can't be loaded are reported there, never as a fatal error.
     private function minimumAmount($client, $currency, string $provider): array {
         try {
@@ -643,6 +680,7 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             
             }
             catch (\Throwable $e){
+                CoinsnapNF_Security::log_api_error('invoice creation', $e);
                 $data['errors']['form']['coinsnap'] = self::invoice_error_message( $e );
                 return $data;
             }
@@ -863,6 +901,26 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
         return ($this->get_payment_provider() === 'btcpay')? Ninja_Forms()->get_setting( 'btcpay_server_url' ) : COINSNAP_SERVER_URL;
     }	
 
+    /** Why ensureWebhook() last returned 'error', for the admin's status line; '' if unknown. */
+    private $webhookError = '';
+
+    // Logs the refusal and keeps the API's reason (e.g. "Webhook URL must be a valid HTTPS URL.") for the admin.
+    private function webhookFailed(string $action, \Throwable $e): string {
+        CoinsnapNF_Security::log_api_error($action, $e);
+        $status = CoinsnapNF_Security::api_status($e);
+        $reason = CoinsnapNF_Security::api_reason($e);
+        if ($reason !== '') {
+            $this->webhookError = $reason.' (HTTP '.$status.')';
+        }
+        elseif ($status > 0) {
+            $this->webhookError = 'HTTP '.$status;
+        }
+        else {
+            $this->webhookError = __('the payment server could not be reached', 'coinsnap-for-ninja-forms');
+        }
+        return 'error';
+    }
+
     private function webhookOption(int $form_id): string {
         return 'ninja_forms_settings_coinsnap_webhook_'.$form_id;
     }
@@ -890,6 +948,7 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
      * it changes nothing, so a network glitch can't replace the secret.
      */
     public function ensureWebhook(int $form_id): string {
+        $this->webhookError = '';
         $apiUrl = (string) $this->getApiUrl();
         $apiKey = (string) $this->getApiKey();
         $storeId = (string) $this->getStoreId();
@@ -914,11 +973,11 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             }
             catch (\Coinsnap\Exception\RequestException $e) {
                 if (!in_array((int) $e->getCode(), [400, 404], true)) {
-                    return 'error';
+                    return $this->webhookFailed('webhook lookup', $e);
                 }
             }
             catch (\Throwable $e) {
-                return 'error';
+                return $this->webhookFailed('webhook lookup', $e);
             }
         }
 
@@ -934,7 +993,7 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             $webhook = $whClient->createWebhook( $storeId, $url, $webhook_events, $secret )->getData();
         }
         catch (\Throwable $e) {
-            return 'error';
+            return $this->webhookFailed('webhook registration', $e);
         }
         if (!is_string($webhook['id'] ?? null) || $webhook['id'] === '') {
             return 'error';

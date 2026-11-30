@@ -9,13 +9,15 @@ define('COINSNAP_CURRENCIES', ['EUR', 'USD', 'SATS', 'BTC']);
 if (($argv[1] ?? '') !== 'child') {
     $fail = 0;
     $check = function ($ok, $label) use (&$fail) { echo ($ok ? 'PASS ' : 'FAIL ') . $label . "\n"; if (!$ok) { $fail++; } };
-    // Runs one case in a child process; returns [decoded JSON or null, raw output, exit code].
+    // Runs one case in a child process; returns [the answer or null, raw output, state after the run (log lines)].
     $run = function (array $case) {
         $out = [];
         $code = 0;
         exec(escapeshellarg(PHP_BINARY) . ' -d display_errors=1 -d error_reporting=' . (E_ALL & ~E_DEPRECATED) . ' ' . escapeshellarg(__FILE__) . ' child ' . escapeshellarg(json_encode($case)) . ' 2>&1', $out, $code);
         $raw = implode("\n", $out);
-        return [json_decode($raw, true), $raw, $code];
+        $answer = json_decode($out[0] ?? '', true);
+        $state = json_decode($out[count($out) - 1] ?? '', true);
+        return [is_array($answer) ? $answer : null, $raw, is_array($state) ? $state : []];
     };
     require __DIR__ . '/connection-check-cases.php';
     exit($fail ? 1 : 0);
@@ -104,7 +106,14 @@ class T_Form {
 class T_NF { public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } public function form($id = null) { return new T_Form(); } }
 function Ninja_Forms() { return new T_NF(); }
 spl_autoload_register(function ($c) { if ($c === 'CoinsnapNF_Metadata') { require dirname(__DIR__) . '/includes/Metadata.php'; } if ($c === 'CoinsnapNF_Security') { require dirname(__DIR__) . '/includes/Security.php'; } });
-ini_set('error_log', '/dev/null');
+// The plugin's log lines go to a file and are handed back as the last output line.
+$GLOBALS['t_logfile'] = tempnam(sys_get_temp_dir(), 'nflog');
+ini_set('error_log', $GLOBALS['t_logfile']);
+register_shutdown_function(function () {
+    $log = (string) file_get_contents($GLOBALS['t_logfile']);
+    unlink($GLOBALS['t_logfile']);
+    echo "\n" . json_encode(['log' => $log, 'options' => array_keys($GLOBALS['t_options'])]);
+});
 require dirname(__DIR__) . '/coinsnap-for-ninja-forms.php';
 require dirname(__DIR__) . '/includes/PaymentGateway.php';
 
