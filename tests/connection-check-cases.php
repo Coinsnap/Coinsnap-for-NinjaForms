@@ -27,12 +27,13 @@ $reasons = [
     'too many requests (429)' => [[429, ['message' => 'Too many requests']], 'too many requests', 'HTTP 429'],
     'server error (500)' => [[500, ['error' => 'An error occurred while trying to get information about store.']], 'answered with an error', 'HTTP 500'],
     'server not reachable' => ['timeout', 'could not be reached', ''],
+    'answer that is not a store' => [[200, 'not a store'], 'an unexpected error occurred', ''],
 ];
 foreach ($reasons as $label => [$store, $expected, $detail]) {
     [$json, $raw, $state] = $run(['store' => $store]);
     $message = (string) ($json['message'] ?? '');
     $check(($json['result'] ?? null) === false && strpos($message, 'Ninja Forms: API connection is not established: ') === 0 && strpos($message, $expected) !== false && ($detail === '' || strpos($message, $detail) !== false), "status line, $label: says \"$expected\"");
-    $check(strpos($state['log'] ?? '', 'API store lookup failed status=' . (is_array($store) ? $store[0] : 0)) !== false, "$label: logged with the HTTP status");
+    $check(strpos($state['log'] ?? '', 'API store lookup failed status=' . ((is_array($store) && $store[0] !== 200) ? $store[0] : 0)) !== false, "$label: logged with the HTTP status");
     $check(strpos($raw, 'key') === false || strpos($raw, 'API key') !== false, "$label: no credential in the answer or the log");
 
     [$json, $raw, $state] = $run(['store' => $store, 'run' => 'submit']);

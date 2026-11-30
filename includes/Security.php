@@ -251,7 +251,7 @@ final class CoinsnapNF_Security {
     // Log line for a refused API call: what was tried, the HTTP status and the API's reason. No keys, secrets, IDs or bodies.
     public static function log_api_error( string $action, \Throwable $e ): void {
         // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-        error_log( sprintf( '[coinsnap-for-ninja-forms] API %s failed status=%d reason=%s', $action, self::api_status( $e ), self::api_reason( $e ) !== '' ? self::api_reason( $e ) : '-' ) );
+        error_log( sprintf( '[coinsnap-for-ninja-forms] API %s failed status=%d reason=%s error=%s', $action, self::api_status( $e ), self::api_reason( $e ) !== '' ? self::api_reason( $e ) : '-', get_class( $e ) ) );
     }
 
     // At most 10 security lines a minute, so a flood of fake requests can't fill the log.
