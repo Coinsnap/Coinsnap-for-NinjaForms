@@ -34,15 +34,13 @@ Coinsnap is **Bitcoin payment software for merchants** and a brand of **Onlinesh
 
 ## Current public release
 
-The current WordPress.org release is **1.3.7**.
+The current WordPress.org release is **1.3.8**.
 
 WordPress.org currently lists:
 
 - WordPress **6.0 or newer**
 - PHP **7.4 or newer**
 - Tested up to **WordPress 7.0**
-
-> **Developer note:** the current GitHub `main` branch still identifies the plugin as version **1.3.6**, tested with WordPress 6.9 and Ninja Forms 3.14.2. The repository code metadata and public WordPress.org release should be synchronized separately.
 
 ## Typical use cases
 
@@ -212,6 +210,26 @@ Depending on the merchant setup and supported partner integrations, Bitcoin paym
 Coinsnap charges a 1% transaction fee.
 
 ## Changelog
+
+### 1.3.8 — 2026-12-01
+- A submission is now marked as paid only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that submission, with the expected amount and currency, and only once.
+- Webhooks are accepted only with a valid, time-limited signature.
+- The form total is now calculated on the server from the saved product prices. A total changed in the browser is refused.
+- After the payment, the form's remaining actions continue only when the payment server confirms the payment.
+- BTCPay Server setup wizard: the connection can be completed only by the administrator who started it, only the four permissions the plugin needs are requested, and only an API key limited to one store is accepted. A pasted BTCPay API key is checked before it is saved.
+- API keys are no longer displayed in the settings (only the last four characters as a hint). Leave the field empty to keep the saved key.
+- The connection check is available only to administrators and runs only on the Ninja Forms settings, dashboard and form builder screens.
+- Admin notices are stored in a safer format.
+- Fixed: BTCPay Server payments failed on PHP 7.4.
+- Added the currencies SATS and BTC to the Ninja Forms currency list.
+- Fixed: bitcoin amounts were rounded to two decimal places, so a BTC total became 0.00.
+- The "Coinsnap Payment" form template now starts with quantity 1 and price 10.00 instead of a total of 0.00. Existing forms are not changed.
+- Fixed: a new Coinsnap store without webhooks could not be connected ("Unable to create webhook on Coinsnap Server"), and the form's webhook was never created.
+- The connection status now says why the connection or the webhook failed (API key or store refused, store not found, too many requests, server not reachable) and shows the payment server's reason for a refused webhook. The reasons are also written to the log.
+- Coinsnap payments no longer depend on the CoinGecko exchange rate service, and a failing rates service no longer causes an error in the connection check.
+- When Coinsnap refuses an amount that is too small, the visitor now sees a clear message instead of "API connection is not established".
+- Invoices now carry the submission ID, the submission link, the form, products, shipping, the buyer's contact details and address and the other submitted fields, so a payment can be matched to its submission in Coinsnap or BTCPay Server. Uploaded files, passwords, card, captcha, spam and hidden fields are never sent.
+- After updating: no action is needed. Payments started before the update are accepted for 24 hours.
 
 ### 1.3.7 — 2026-05-24
 - Compatibility with WordPress 7.0 tested.
