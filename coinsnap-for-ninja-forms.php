@@ -9,7 +9,6 @@
  * Domain Path:     /languages
  * Version:         1.3.8
  * Requires PHP:    7.4
- * Tested up to:    7.0
  * Requires at least: 6.0
  * Requires Plugins: ninja-forms
  * NF tested up to: 3.14.4
