@@ -25,6 +25,7 @@ function admin_url($p) { return 'https://shop.test/wp-admin/' . $p; }
 function wp_get_referer() { return 'https://shop.test/pay/'; }
 function add_query_arg($a, $u) { return $u; }
 function determine_locale() { return 'en_US'; }
+function get_bloginfo($k) { return '7.2'; }
 function wp_json_encode($v, $f = 0) { return json_encode($v, $f); }
 function is_wp_error($v) { return false; }
 function wp_strip_all_tags($s) { return trim(strip_tags((string) $s)); }

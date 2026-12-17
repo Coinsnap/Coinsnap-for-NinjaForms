@@ -55,6 +55,7 @@ function get_site_url() { return 'https://shop.test'; }
 function wp_get_referer() { return 'https://shop.test/pay/'; }
 function add_query_arg($a, $u) { return $u; }
 function determine_locale() { return 'en_US'; }
+function get_bloginfo($k) { return '7.2'; }
 function get_option($k, $d = false) { return $GLOBALS['t_options'][$k] ?? $d; }
 function update_option($k, $v, $a = null) { $GLOBALS['t_options'][$k] = $v; return true; }
 function delete_option($k) { unset($GLOBALS['t_options'][$k]); return true; }

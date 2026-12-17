@@ -605,6 +605,7 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
                 'order_url'  => $invoice_no ? admin_url( 'post.php?post=' . (int) $invoice_no . '&action=edit' ) : '',
                 'page_url'   => (string) wp_get_referer(),
                 'version'    => COINSNAPNF_VERSION,
+                'wp_version' => get_bloginfo('version'),
                 'language'   => function_exists( 'determine_locale' ) ? determine_locale() : get_locale(),
                 'fields'     => (array) ( $data['fields'] ?? array() ),
             ) );
