@@ -65,10 +65,10 @@ jQuery(document).ready(function ($) {
             let data = {
                 'action': 'coinsnapnf_btcpay_server_apiurl_handler',
                 'host': host,
-                'apiNonce': coinsnap_ajax.nonce
+                'apiNonce': coinsnapnf_ajax.nonce
             };
             
-            $.post(coinsnap_ajax.ajax_url, data, function(response) {
+            $.post(coinsnapnf_ajax.ajax_url, data, function(response) {
                 if (response.data.url) {
                     window.location = response.data.url;
 		}

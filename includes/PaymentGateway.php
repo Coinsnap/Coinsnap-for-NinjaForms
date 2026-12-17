@@ -77,9 +77,9 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
             return;
         }
         // Register the CSS file
-	wp_register_style( 'coinsnap-admin-styles', CoinsnapNF::$url . 'assets/css/coinsnap-style.css',array(),COINSNAPNF_VERSION);
+	wp_register_style( 'coinsnapnf-admin-styles', CoinsnapNF::$url . 'assets/css/coinsnap-style.css',array(),COINSNAPNF_VERSION);
         // Enqueue the CSS file
-	wp_enqueue_style( 'coinsnap-admin-styles' );
+	wp_enqueue_style( 'coinsnapnf-admin-styles' );
         
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which scripts load
         $page = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
@@ -93,7 +93,7 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
         }
         
         wp_enqueue_script('coinsnapnf-connection-check',CoinsnapNF::$url . 'assets/js/connectionCheck.js',[ 'jquery' ],COINSNAPNF_VERSION,true);
-        wp_localize_script('coinsnapnf-connection-check', 'coinsnap_ajax', array(
+        wp_localize_script('coinsnapnf-connection-check', 'coinsnapnf_ajax', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'  => wp_create_nonce( 'coinsnap-ajax-nonce' )
         ));
