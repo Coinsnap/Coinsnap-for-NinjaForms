@@ -895,7 +895,9 @@ class CoinsnapNF_PaymentGateway extends NF_Abstracts_PaymentGateway
     }
     
     public function getAutoRedirect(){
-        return Ninja_Forms()->get_setting( 'coinsnap_autoredirect' );
+        // On by default: only a saved "off" (the settings page stores 0) turns it off.
+        $settings = Ninja_Forms()->get_settings();
+        return array_key_exists( 'coinsnap_autoredirect', $settings ) ? (int) $settings['coinsnap_autoredirect'] : 1;
     }
     
     public function getApiUrl() {

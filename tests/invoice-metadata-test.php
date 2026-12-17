@@ -50,7 +50,7 @@ class T_Form {
     public function get() { return new T_Sub(); }
 }
 class T_NF {
-    public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; }
+    public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } public function get_settings() { return (array) ($GLOBALS['t_settings'] ?? array()); }
     public function form($id = null) { return new T_Form(); }
 }
 function Ninja_Forms() { return new T_NF(); }
