@@ -55,6 +55,7 @@ function get_site_url() { return 'https://shop.test'; }
 function wp_get_referer() { return 'https://shop.test/pay/'; }
 function add_query_arg($a, $u) { return $u; }
 function determine_locale() { return 'en_US'; }
+function get_bloginfo($k) { return '7.2'; }
 function get_option($k, $d = false) { return $GLOBALS['t_options'][$k] ?? $d; }
 function update_option($k, $v, $a = null) { $GLOBALS['t_options'][$k] = $v; return true; }
 function delete_option($k) { unset($GLOBALS['t_options'][$k]); return true; }
@@ -103,7 +104,7 @@ class T_Form {
     public function sub($id = null) { return $this; }
     public function get() { return new T_Sub(); }
 }
-class T_NF { public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } public function form($id = null) { return new T_Form(); } }
+class T_NF { public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } public function get_settings() { return (array) ($GLOBALS['t_settings'] ?? array()); } public function form($id = null) { return new T_Form(); } }
 function Ninja_Forms() { return new T_NF(); }
 spl_autoload_register(function ($c) { if ($c === 'CoinsnapNF_Metadata') { require dirname(__DIR__) . '/includes/Metadata.php'; } if ($c === 'CoinsnapNF_Security') { require dirname(__DIR__) . '/includes/Security.php'; } });
 // The plugin's log lines go to a file and are handed back as the last output line.

@@ -45,7 +45,7 @@ function wp_remote_request($url, $args) {
     return ['response' => ['code' => 404], 'body' => '{}'];
 }
 class NF_Abstracts_PaymentGateway { public function __construct() {} }
-class T_NF { public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } }
+class T_NF { public function get_setting($k, $d = null) { return $GLOBALS['t_settings'][$k] ?? $d; } public function get_settings() { return (array) ($GLOBALS['t_settings'] ?? array()); } }
 function Ninja_Forms() { return new T_NF(); }
 require dirname(__DIR__) . '/coinsnap-for-ninja-forms.php';
 require dirname(__DIR__) . '/includes/PaymentGateway.php';

@@ -6,10 +6,10 @@ jQuery(function ($) {
         connectionCheckElement = '.coinsnap-notices';
     }
     
-    let ajaxurl = coinsnap_ajax['ajax_url'];
+    let ajaxurl = coinsnapnf_ajax['ajax_url'];
     let coinsnapData = {
             action: 'coinsnapnf_connection_handler',
-            _wpnonce: coinsnap_ajax['nonce']
+            _wpnonce: coinsnapnf_ajax['nonce']
     };
     // In the form builder the server also checks this form's webhook (admins only, nonce checked).
     const pageParams = new URLSearchParams(window.location.search);

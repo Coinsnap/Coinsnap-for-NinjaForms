@@ -42,6 +42,8 @@ final class CoinsnapNF_Metadata {
         self::put( $meta, 'itemDesc', $args['form_title'] ?? '' );
         self::put( $meta, 'platform', self::PLATFORM );
         self::put( $meta, 'pluginVersion', $args['version'] ?? '' );
+        self::put($meta, 'plugin', 'coinsnap-for-ninja-forms');
+        self::put($meta, 'wpVersion', $args['wp_version'] ?? '');
         self::put( $meta, 'pageUrl', $args['page_url'] ?? '' );
         self::put( $meta, 'language', $args['language'] ?? '' );
 

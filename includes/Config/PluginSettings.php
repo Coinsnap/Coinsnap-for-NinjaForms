@@ -80,6 +80,7 @@ return apply_filters( 'coinsnapnf_plugin_settings', array(
         'id'    => 'coinsnap_autoredirect',
         'type'  => 'checkbox',
         'label' => __( 'Redirect after payment', 'coinsnap-for-ninja-forms' ),
+        'value' => 1, // on until the site owner saves it as off
     ),
     
     'coinsnap_returnurl' => array(
